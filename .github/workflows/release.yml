@@ -50,7 +50,7 @@ jobs:
     steps:
       # A short-lived installation token, so the release pull request is authored by
       # the App and therefore does trigger the checks that must run on it.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         id: app-token
         if: vars.FETTLE_APP_CLIENT_ID != ''
         with:
