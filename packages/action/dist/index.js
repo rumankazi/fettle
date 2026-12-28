@@ -480,7 +480,7 @@ function renderMarkdown(report) {
   return [heading.join("\n"), ...report.repos.map(renderRepoSection)].join("\n\n");
 }
 
-// ../../node_modules/.pnpm/js-yaml@5.5.0/node_modules/js-yaml/dist/js-yaml.mjs
+// ../../node_modules/.pnpm/js-yaml@5.6.1/node_modules/js-yaml/dist/js-yaml.mjs
 var NOT_RESOLVED = /* @__PURE__ */ Symbol("NOT_RESOLVED");
 function defineScalarTag(tagName, options) {
   return {
@@ -490,6 +490,7 @@ function defineScalarTag(tagName, options) {
     matchByTagPrefix: options.matchByTagPrefix ?? false,
     implicitFirstChars: options.implicitFirstChars ?? null,
     resolve: options.resolve,
+    checkPattern: options.checkPattern ?? ((source) => options.resolve(source, false, tagName) !== NOT_RESOLVED),
     identify: options.identify,
     represent: options.represent ?? ((data) => String(data)),
     representTagName: options.representTagName ?? (() => tagName)
@@ -689,10 +690,13 @@ function parseYamlInteger$2(source) {
   if (value.startsWith("0x")) return sign * parseInt(value.slice(2), 16);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger$2(source) {
+  return YAML_INTEGER_IMPLICIT_PATTERN$1.test(source);
+}
 function resolveYamlInteger$2(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_INTEGER_EXPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  } else if (!checkYamlInteger$2(source)) return NOT_RESOLVED;
   const result = parseYamlInteger$2(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -704,6 +708,7 @@ var intCoreTag = defineScalarTag("tag:yaml.org,2002:int", {
     ..."0123456789"
   ],
   resolve: resolveYamlInteger$2,
+  checkPattern: checkYamlInteger$2,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
@@ -721,10 +726,13 @@ function parseYamlInteger$1(source) {
   if (value.startsWith("0x")) return sign * parseInt(value.slice(2), 16);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger$1(source) {
+  return YAML_INTEGER_IMPLICIT_PATTERN.test(source);
+}
 function resolveYamlInteger$1(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_INTEGER_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  } else if (!checkYamlInteger$1(source)) return NOT_RESOLVED;
   const result = parseYamlInteger$1(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -732,6 +740,7 @@ var intJsonTag = defineScalarTag("tag:yaml.org,2002:int", {
   implicit: true,
   implicitFirstChars: ["-", ..."0123456789"],
   resolve: resolveYamlInteger$1,
+  checkPattern: checkYamlInteger$1,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
@@ -753,8 +762,11 @@ function parseYamlInteger(source) {
   if (value !== "0" && value[0] === "0") return sign * parseInt(value, 8);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger(source) {
+  return YAML_INTEGER_PATTERN.test(source);
+}
 function resolveYamlInteger(source) {
-  if (!YAML_INTEGER_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlInteger(source)) return NOT_RESOLVED;
   const result = parseYamlInteger(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -766,13 +778,17 @@ var intYaml11Tag = defineScalarTag("tag:yaml.org,2002:int", {
     ..."0123456789"
   ],
   resolve: resolveYamlInteger,
+  checkPattern: checkYamlInteger,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
 var YAML_FLOAT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
 var YAML_FLOAT_SPECIAL_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat$2(source) {
+  return YAML_FLOAT_PATTERN$1.test(source);
+}
 function resolveYamlFloat$2(source) {
-  if (!YAML_FLOAT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat$2(source)) return NOT_RESOLVED;
   let value = source.toLowerCase();
   const sign = value[0] === "-" ? -1 : 1;
   if ("+-".includes(value[0])) value = value.slice(1);
@@ -799,11 +815,15 @@ var floatCoreTag = defineScalarTag("tag:yaml.org,2002:float", {
     ..."0123456789"
   ],
   resolve: resolveYamlFloat$2,
+  checkPattern: checkYamlFloat$2,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat$2
 });
 var YAML_FLOAT_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$");
 var YAML_FLOAT_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat$1(source) {
+  return YAML_FLOAT_IMPLICIT_PATTERN.test(source);
+}
 function resolveYamlFloat$1(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_FLOAT_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
@@ -815,7 +835,7 @@ function resolveYamlFloat$1(source, isExplicit) {
     const result2 = sign * parseFloat(value);
     return Number.isFinite(result2) ? result2 : NOT_RESOLVED;
   }
-  if (!YAML_FLOAT_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat$1(source)) return NOT_RESOLVED;
   const result = Number(source);
   if (Number.isFinite(result)) return result;
   return NOT_RESOLVED;
@@ -832,13 +852,17 @@ var floatJsonTag = defineScalarTag("tag:yaml.org,2002:float", {
   implicit: true,
   implicitFirstChars: ["-", ..."0123456789"],
   resolve: resolveYamlFloat$1,
+  checkPattern: checkYamlFloat$1,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat$1
 });
 var YAML_FLOAT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?(?:(?:[0-9][0-9_]*)?\\.[0-9_]*)(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
 var YAML_FLOAT_SPECIAL_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat(source) {
+  return YAML_FLOAT_PATTERN.test(source);
+}
 function resolveYamlFloat(source) {
-  if (!YAML_FLOAT_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat(source)) return NOT_RESOLVED;
   let value = source.toLowerCase().replace(/_/g, "");
   const sign = value[0] === "-" ? -1 : 1;
   if ("+-".includes(value[0])) value = value.slice(1);
@@ -869,6 +893,7 @@ var floatYaml11Tag = defineScalarTag("tag:yaml.org,2002:float", {
     ..."0123456789"
   ],
   resolve: resolveYamlFloat,
+  checkPattern: checkYamlFloat,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat
 });
@@ -907,6 +932,9 @@ function makeUtcDate(year, month, day, hour = 0, minute = 0, second = 0, fractio
   date.setUTCFullYear(year, month, day);
   return date;
 }
+function checkYamlTimestamp(source) {
+  return YAML_DATE_REGEXP.test(source) || YAML_TIMESTAMP_REGEXP.test(source);
+}
 function resolveYamlTimestamp(source) {
   let match = YAML_DATE_REGEXP.exec(source);
   if (match === null) match = YAML_TIMESTAMP_REGEXP.exec(source);
@@ -944,7 +972,12 @@ var timestampTag = defineScalarTag("tag:yaml.org,2002:timestamp", {
   implicit: true,
   implicitFirstChars: [..."0123456789"],
   resolve: resolveYamlTimestamp,
-  identify: (object) => object instanceof Date,
+  checkPattern: checkYamlTimestamp,
+  identify: (object) => {
+    if (!(object instanceof Date)) return false;
+    const year = object.getUTCFullYear();
+    return year >= 0 && year <= 9999;
+  },
   represent: (object) => object.toISOString()
 });
 var seqTag = defineSequenceTag("tag:yaml.org,2002:seq", {
@@ -1190,6 +1223,12 @@ var Schema = class Schema2 {
       tag
     };
   }
+  /** @internal */
+  checkImplicitScalarTag(source) {
+    const candidates = this.implicitScalarByFirstChar.get(source.charAt(0)) ?? this.implicitScalarAnyFirstChar;
+    for (const tag of candidates) if (tag.checkPattern(source)) return tag;
+    return this.defaultScalarTag;
+  }
   /**
   * Creates a new schema with the specified tags added. If a tag already
   * exists, it is replaced by the specified tag.
@@ -1242,16 +1281,10 @@ var YAML11_SCHEMA = new Schema([
 ]);
 var DUMP_SCHEMA = YAML11_SCHEMA.withTags({
   ...intYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = intYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? intCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
+  checkPattern: (source) => intYaml11Tag.checkPattern(source) || intCoreTag.checkPattern(source)
 }, {
   ...floatYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = floatYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? floatCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
+  checkPattern: (source) => floatYaml11Tag.checkPattern(source) || floatCoreTag.checkPattern(source)
 });
 var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
   create: () => /* @__PURE__ */ new Map(),
@@ -1271,16 +1304,34 @@ var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
     return map;
   }
 });
+var MAX_SEQ_KEY_ITEMS = 20;
+var MAX_SEQ_KEY_LENGTH = 256;
 function normalizeKey(key) {
   if (Array.isArray(key)) {
-    const array = Array.prototype.slice.call(key);
-    for (let index = 0; index < array.length; index++) {
-      if (Array.isArray(array[index])) return null;
-      if (typeof array[index] === "object" && Object.prototype.toString.call(array[index]) === "[object Object]") array[index] = "[object Object]";
+    let result = "";
+    for (let index = 0; index < key.length; index++) {
+      if (index === MAX_SEQ_KEY_ITEMS || result.length === MAX_SEQ_KEY_LENGTH) return result + "...";
+      let item = key[index];
+      if (Array.isArray(item)) return null;
+      if (index > 0) result += ",";
+      const remaining = MAX_SEQ_KEY_LENGTH - result.length;
+      if (item === null || item === void 0) item = "";
+      else if (typeof item === "object") {
+        const cls = Object.prototype.toString.call(item);
+        if (cls === "[object Object]") item = "[object Object]";
+        else if (cls === "[object Uint8Array]") item = "[Binary]";
+      }
+      const part = String(item);
+      if (part.length > remaining) return result + part.slice(0, remaining) + "...";
+      result += part;
     }
-    return String(array);
+    return result;
   }
-  if (typeof key === "object" && Object.prototype.toString.call(key) === "[object Object]") return "[object Object]";
+  if (typeof key === "object" && key !== null) {
+    const cls = Object.prototype.toString.call(key);
+    if (cls === "[object Object]") return "[object Object]";
+    if (cls === "[object Uint8Array]") return null;
+  }
   return String(key);
 }
 var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
@@ -1293,7 +1344,7 @@ var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
   },
   addPair: (container, key, value) => {
     const normalizedKey = normalizeKey(key);
-    if (normalizedKey === null) return "nested arrays are not supported inside keys";
+    if (normalizedKey === null) return Array.isArray(key) ? "nested arrays are not supported inside keys" : "binary keys are not supported";
     if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
       value,
       enumerable: true,
@@ -2300,15 +2351,23 @@ function readDoubleQuotedScalar(state, nodeIndent, props) {
     }
     if (ch === 92) {
       simple = false;
+      const escapeStart = state.position;
       const escaped = state.input.charCodeAt(++state.position);
       if (isEol(escaped)) readFlowScalarBreak(state, nodeIndent);
       else if (isSimpleEscape(escaped)) state.position++;
       else {
         let hexLength = escapedHexLen(escaped);
+        let codePoint = 0;
         if (hexLength === 0) throwError(state, "unknown escape sequence");
         while (hexLength-- > 0) {
           state.position++;
-          if (fromHexCode(state.input.charCodeAt(state.position)) < 0) throwError(state, "expected hexadecimal character");
+          const digit = fromHexCode(state.input.charCodeAt(state.position));
+          if (digit < 0) throwError(state, "expected hexadecimal character");
+          codePoint = codePoint * 16 + digit;
+        }
+        if (codePoint > 1114111) {
+          state.position = escapeStart;
+          throwError(state, "expected a valid Unicode code point");
         }
         state.position++;
       }
@@ -2651,9 +2710,9 @@ function parseNode(state, parentIndent, nodeContext, allowToSeek, allowCompact, 
   }
   if (indentStatus === 1) while (true) {
     const ch = state.input.charCodeAt(state.position);
-    const propertyState = snapshotState(state);
-    if (atNewLine && indentStatus !== 1 && (ch === 33 || ch === 38)) break;
-    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1) && (ch === 33 || ch === 38)) {
+    if (ch !== 33 && ch !== 38) break;
+    if (atNewLine && indentStatus !== 1) break;
+    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1)) {
       const fallbackState = snapshotState(state);
       const flowIndent = parentIndent + 1;
       if (readBlockMapping(state, state.position - state.lineStart, flowIndent, props) && state.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) {
@@ -2663,6 +2722,7 @@ function parseNode(state, parentIndent, nodeContext, allowToSeek, allowCompact, 
       restoreState(state, fallbackState);
     }
     if (atNewLine && (ch === 33 && props.tagStart !== NO_RANGE$1 || ch === 38 && props.anchorStart !== NO_RANGE$1)) break;
+    const propertyState = snapshotState(state);
     if (!readTagProperty(state, props, nodeContext === CONTEXT_FLOW_IN) && !readAnchorProperty(state, props)) break;
     if (propertyStart === null) propertyStart = propertyState;
     if (skipSeparationSpace(state, true)) {
@@ -2762,8 +2822,10 @@ function readDocument(state) {
   } else if (hasDirectives) throwError(state, "directives end mark is expected");
   const documentEventIndex = state.events.length;
   if (!explicitStart && state.position === state.lineStart && state.input.charCodeAt(state.position) === 46 && testDocumentSeparator(state)) {
+    const markerLine = state.line;
     state.position += 3;
     skipSeparationSpace(state, true);
+    if (state.line === markerLine && state.position < state.length) throwError(state, "end of the stream or a document separator is expected");
     return;
   }
   addDocumentEvent(state, explicitStart, false);
@@ -2845,6 +2907,7 @@ var DEFAULT_SCALAR_STYLE_RULES = {
   doubleQuoteWhitespaceOnly,
   applyForceQuotesOption,
   tryLongOrMultilineAsBlock,
+  forbidRootBlockScalarWithIndentIndicator,
   quoteInvalidPlain,
   fallbackToDoubleQuoted
 };
@@ -2896,6 +2959,11 @@ function tryLongOrMultilineAsBlock(layout) {
   }
   if (shouldFold) layout.style = SCALAR_STYLE.FOLDED_BLOCK;
   else if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
+}
+function forbidRootBlockScalarWithIndentIndicator(layout) {
+  if (layout.parent !== null) return;
+  if (layout.style !== SCALAR_STYLE.LITERAL_BLOCK && layout.style !== SCALAR_STYLE.FOLDED_BLOCK) return;
+  if (/^\n* /.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
 }
 function quoteInvalidPlain(layout) {
   if (layout.style === SCALAR_STYLE.PLAIN && !hasBit(layout.allowedStylesMask, SCALAR_STYLE.PLAIN)) layout.style = _preferredQuotedStyle(layout);
@@ -3266,7 +3334,7 @@ function Collection() {
 }
 var before_after_hook_default = { Singular, Collection };
 
-// ../../node_modules/.pnpm/@octokit+endpoint@11.0.5/node_modules/@octokit/endpoint/dist-bundle/index.js
+// ../../node_modules/.pnpm/@octokit+endpoint@11.0.6/node_modules/@octokit/endpoint/dist-bundle/index.js
 var VERSION = "0.0.0-development";
 var userAgent = `octokit-endpoint.js/${VERSION} ${getUserAgent()}`;
 var DEFAULTS = {
@@ -3477,7 +3545,9 @@ function expand(template, context) {
         }
         expression.split(/,/g).forEach(function(variable) {
           var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-          values.push(getValues(context, operator, tmp[1], tmp[2] || tmp[3]));
+          values.push(
+            ...getValues(context, operator, tmp[1], tmp[2] || tmp[3])
+          );
         });
         if (operator && operator !== "+") {
           var separator = ",";
@@ -3763,7 +3833,7 @@ function unescapeQuotedPairs(str, start, end) {
   return result + str.slice(start, end);
 }
 
-// ../../node_modules/.pnpm/json-with-bigint@3.5.12/node_modules/json-with-bigint/json-with-bigint.js
+// ../../node_modules/.pnpm/json-with-bigint@3.5.14/node_modules/json-with-bigint/json-with-bigint.js
 var intRegex = /^-?\d+$/;
 var noiseValue = /^-?\d+n+$/;
 var originalStringify = JSON.stringify;
@@ -3772,7 +3842,17 @@ var customFormat = /^-?\d+n$/;
 var bigIntsStringify = /([\[:])?"(-?\d+)n"($|\s*[,\}\]])/g;
 var noiseStringify = /([\[:])?("-?\d+n+)n("$|"\s*[,\}\]])/g;
 var isUnstringifiable = (val) => val === void 0 || typeof val === "function" || typeof val === "symbol";
-var isRawJSON = (val) => val !== null && typeof val === "object" && val.constructor && val.constructor.name === "RawJSON";
+var isRawJSON = (val) => typeof JSON.isRawJSON === "function" && JSON.isRawJSON(val);
+var decodeMarkedString = (value) => {
+  if (typeof value !== "string") return value;
+  if (customFormat.test(value)) return BigInt(value.slice(0, -1));
+  if (noiseValue.test(value)) return value.slice(0, -1);
+  return value;
+};
+var applyUserReviver = (reviver, thisArg, key, value, context) => {
+  if (typeof reviver !== "function") return value;
+  return reviver.call(thisArg, key, value, context);
+};
 var stringifyIteratively = (rootValue, replacer, spaceParam) => {
   let space = "";
   if (typeof spaceParam === "number") {
@@ -3782,19 +3862,12 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
   }
   const isFunctionReplacer = typeof replacer === "function";
   const propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+  const supportsRawJSON = "rawJSON" in JSON;
   const prepareVal = (parent, key, val) => {
     const isObject = val !== null && typeof val === "object";
     const hasToJSON = isObject && typeof val.toJSON === "function";
     if (hasToJSON) {
       val = val.toJSON(key);
-    }
-    const isNoise = typeof val === "string" && noiseValue.test(val);
-    if (isNoise) return val + "n";
-    const isBigInt = typeof val === "bigint";
-    if (isBigInt) {
-      const supportsRawJSON = "rawJSON" in JSON;
-      if (supportsRawJSON) return JSON.rawJSON(val.toString());
-      return val.toString() + "n";
     }
     if (isFunctionReplacer) {
       val = replacer.call(parent, key, val);
@@ -3805,6 +3878,13 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
       if (isPrimitiveWrapper) {
         val = val.valueOf();
       }
+    }
+    if (!supportsRawJSON && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+    if (typeof val === "bigint") {
+      if (supportsRawJSON) return JSON.rawJSON(val.toString());
+      return val.toString() + "n";
     }
     return val;
   };
@@ -3817,19 +3897,22 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
   if (isRootPrimitive || isRootNativeRawJSON) {
     return originalStringify(rootProcessed);
   }
-  const chunks = [];
-  let level = 0;
-  const stack = [
-    {
-      parent: { "": rootProcessed },
-      key: "",
-      val: rootProcessed,
-      isArray: Array.isArray(rootProcessed),
-      keys: Array.isArray(rootProcessed) ? null : Object.keys(rootProcessed),
+  const createStackNode = (parent, key, val) => {
+    const isArray = Array.isArray(val);
+    return {
+      parent,
+      key,
+      val,
+      isArray,
+      length: isArray ? val.length : 0,
+      keys: isArray ? null : Object.keys(val),
       index: 0,
       first: true
-    }
-  ];
+    };
+  };
+  const chunks = [];
+  let level = 0;
+  const stack = [createStackNode({ "": rootProcessed }, "", rootProcessed)];
   const visited = new WeakSet([rootProcessed]);
   while (stack.length > 0) {
     const node = stack[stack.length - 1];
@@ -3839,7 +3922,7 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
     }
     let isDone = false;
     if (node.isArray) {
-      if (node.index < node.val.length) {
+      if (node.index < node.length) {
         if (!node.first) chunks.push(",");
         if (space) chunks.push("\n" + space.repeat(level));
         const childRaw = node.val[node.index];
@@ -3856,15 +3939,7 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
               throw new TypeError("Converting circular structure to JSON");
             }
             visited.add(childVal);
-            stack.push({
-              parent: node.val,
-              key: String(node.index),
-              val: childVal,
-              isArray: Array.isArray(childVal),
-              keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-              index: 0,
-              first: true
-            });
+            stack.push(createStackNode(node.val, String(node.index), childVal));
             node.first = false;
             node.index++;
           } else {
@@ -3897,15 +3972,7 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
             throw new TypeError("Converting circular structure to JSON");
           }
           visited.add(childVal);
-          stack.push({
-            parent: node.val,
-            key: k,
-            val: childVal,
-            isArray: Array.isArray(childVal),
-            keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-            index: 0,
-            first: true
-          });
+          stack.push(createStackNode(node.val, k, childVal));
           node.first = false;
           break;
         } else {
@@ -3928,44 +3995,55 @@ var stringifyIteratively = (rootValue, replacer, spaceParam) => {
   }
   return chunks.join("");
 };
+var createStringifyReplacer = (replacer, mapBigInt, markNoise) => {
+  const isFunctionReplacer = typeof replacer === "function";
+  const propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+  let isTopLevel = true;
+  return function(key, val) {
+    const isPlainHolderObject = typeof this === "object" && this !== null && !Array.isArray(this);
+    const isFilteredKey = !isTopLevel && propertyList !== null && isPlainHolderObject && !propertyList.has(String(key));
+    isTopLevel = false;
+    if (isFilteredKey) return void 0;
+    if (isFunctionReplacer) {
+      val = replacer.call(this, key, val);
+    }
+    if (markNoise && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+    if (typeof val === "bigint") {
+      return mapBigInt(val);
+    }
+    return val;
+  };
+};
 var JSONStringify = (value, replacer, space) => {
   try {
     const supportsRawJSON = "rawJSON" in JSON;
     if (supportsRawJSON) {
       return originalStringify(
         value,
-        (key, val) => {
-          if (typeof val === "bigint") return JSON.rawJSON(val.toString());
-          const hasFunctionReplacer = typeof replacer === "function";
-          if (hasFunctionReplacer) return replacer(key, val);
-          const isKeyInArrayReplacer = Array.isArray(replacer) && replacer.includes(key);
-          if (isKeyInArrayReplacer) return val;
-          return val;
-        },
+        createStringifyReplacer(
+          replacer,
+          (val) => JSON.rawJSON(val.toString()),
+          false
+        ),
         space
       );
     }
-    if (!value) return originalStringify(value, replacer, space);
+    if (!value && typeof value !== "bigint") {
+      return originalStringify(value, replacer, space);
+    }
     const convertedToCustomJSON = originalStringify(
       value,
-      (key, val) => {
-        const isNoise = typeof val === "string" && noiseValue.test(val);
-        if (isNoise) return val.toString() + "n";
-        if (typeof val === "bigint") return val.toString() + "n";
-        const hasFunctionReplacer = typeof replacer === "function";
-        if (hasFunctionReplacer) return replacer(key, val);
-        const isKeyInArrayReplacer = Array.isArray(replacer) && replacer.includes(key);
-        if (isKeyInArrayReplacer) return val;
-        return val;
-      },
+      createStringifyReplacer(replacer, (val) => val.toString() + "n", true),
       space
     );
+    if (convertedToCustomJSON === void 0) return void 0;
     const processedJSON = convertedToCustomJSON.replace(
       bigIntsStringify,
       "$1$2$3"
     );
-    const denoisedJSON = processedJSON.replace(noiseStringify, "$1$2$3");
-    return denoisedJSON;
+    return processedJSON.replace(noiseStringify, "$1$2$3");
   } catch (error) {
     if (error instanceof RangeError) {
       const convertedJSON = stringifyIteratively(value, replacer, space);
@@ -3996,32 +4074,33 @@ var isContextSourceSupported = () => {
     return false;
   }
 };
-var convertMarkedBigIntsReviver = (key, value, context, userReviver) => {
-  const isCustomFormatBigInt = typeof value === "string" && customFormat.test(value);
-  if (isCustomFormatBigInt) return BigInt(value.slice(0, -1));
-  const isNoiseValue = typeof value === "string" && noiseValue.test(value);
-  if (isNoiseValue) return value.slice(0, -1);
-  const hasUserReviver = typeof userReviver === "function";
-  if (!hasUserReviver) return value;
-  return userReviver(key, value, context);
+var convertMarkedBigIntsReviver = function(key, value, context, userReviver) {
+  value = decodeMarkedString(value);
+  return applyUserReviver(userReviver, this, key, value, context);
 };
 var JSONParseV2 = (text, reviver) => {
-  return JSON.parse(text, (key, value, context) => {
+  return JSON.parse(text, function(key, value, context) {
     const isNumber = typeof value === "number";
-    const isOutOfBounds = value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER;
-    const isBigNumber = isNumber && isOutOfBounds;
-    const isInt = context && intRegex.test(context.source);
-    const isBigInt = isBigNumber && isInt;
-    if (isBigInt) return BigInt(context.source);
-    const hasCustomReviver = typeof reviver === "function";
-    if (!hasCustomReviver) return value;
-    return reviver(key, value, context);
+    const isBigNumber = isNumber && (value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER);
+    const hasSource = context !== void 0 && typeof context.source === "string";
+    const isIntSource = hasSource && intRegex.test(context.source);
+    const isBigInt = isBigNumber && isIntSource;
+    if (isBigInt) value = BigInt(context.source);
+    return applyUserReviver(reviver, this, key, value, context);
   });
 };
 var MAX_INT = Number.MAX_SAFE_INTEGER.toString();
 var MAX_DIGITS = MAX_INT.length;
 var stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g;
 var noiseValueWithQuotes = /^"-?\d+n+"$/;
+var jsonWhitespace = /* @__PURE__ */ new Set([" ", "	", "\r", "\n"]);
+var isFollowedByColon = (text, startIndex) => {
+  let index = startIndex;
+  while (jsonWhitespace.has(text[index])) {
+    index++;
+  }
+  return text[index] === ":";
+};
 var applyReviverIteratively = (parsed, userReviver) => {
   const rootHolder = { "": parsed };
   const stack = [{ parent: rootHolder, key: "", visited: false }];
@@ -4039,25 +4118,18 @@ var applyReviverIteratively = (parsed, userReviver) => {
       }
     } else {
       const { parent, key } = node;
-      let value = parent[key];
-      if (typeof value === "string") {
-        const isCustomFormatBigInt = customFormat.test(value);
-        if (isCustomFormatBigInt) {
-          value = BigInt(value.slice(0, -1));
-        } else {
-          const isNoise = noiseValue.test(value);
-          if (isNoise) value = value.slice(0, -1);
-        }
-      }
-      const hasUserReviver = typeof userReviver === "function";
-      if (hasUserReviver) {
-        value = userReviver.call(parent, key, value);
-      }
+      let value = decodeMarkedString(parent[key]);
+      value = applyUserReviver(userReviver, parent, key, value);
       const isDeleted = value === void 0;
       if (isDeleted) {
-        delete parent[key];
+        Reflect.deleteProperty(parent, key);
       } else {
-        parent[key] = value;
+        Reflect.defineProperty(parent, key, {
+          value,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
       }
       stack.pop();
     }
@@ -4067,10 +4139,15 @@ var applyReviverIteratively = (parsed, userReviver) => {
 var serializeBigInts = (text) => {
   return text.replace(
     stringsOrLargeNumbers,
-    (match, digits, fractional, exponential) => {
+    (match, digits, fractional, exponential, offset) => {
       const isString = match[0] === '"';
       const isNoise = isString && noiseValueWithQuotes.test(match);
-      if (isNoise) return match.substring(0, match.length - 1) + 'n"';
+      if (isNoise) {
+        const afterMatch = offset + match.length;
+        const isPropertyName = isFollowedByColon(text, afterMatch);
+        if (isPropertyName) return match;
+        return match.slice(0, -1) + 'n"';
+      }
       const hasFractionalOrExponential = fractional || exponential;
       const isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT);
       const isStandardValue = isString || hasFractionalOrExponential || isLessThanMaxSafeInt;
@@ -4079,17 +4156,37 @@ var serializeBigInts = (text) => {
     }
   );
 };
+var createGuardedReviver = (reviver, onError) => {
+  if (typeof reviver !== "function") return reviver;
+  return function(...args) {
+    try {
+      return Reflect.apply(reviver, this, args);
+    } catch (error) {
+      onError();
+      throw error;
+    }
+  };
+};
 var JSONParse = (text, reviver) => {
-  if (!text) return originalParse(text, reviver);
+  if (typeof text !== "string" || !text) return originalParse(text, reviver);
+  let reviverFailed = false;
+  const guardedReviver = createGuardedReviver(reviver, () => {
+    reviverFailed = true;
+  });
   try {
-    if (isContextSourceSupported()) return JSONParseV2(text, reviver);
+    if (isContextSourceSupported()) return JSONParseV2(text, guardedReviver);
     const serializedData = serializeBigInts(text);
-    return originalParse(
-      serializedData,
-      (key, value, context) => convertMarkedBigIntsReviver(key, value, context, reviver)
-    );
+    return originalParse(serializedData, function(key, value, context) {
+      return convertMarkedBigIntsReviver.call(
+        this,
+        key,
+        value,
+        context,
+        guardedReviver
+      );
+    });
   } catch (error) {
-    if (error instanceof RangeError) {
+    if (error instanceof RangeError && !reviverFailed) {
       const serializedData = serializeBigInts(text);
       const parsed = originalParse(serializedData);
       return applyReviverIteratively(parsed, reviver);
@@ -4137,8 +4234,8 @@ var RequestError = class extends Error {
   }
 };
 
-// ../../node_modules/.pnpm/@octokit+request@10.0.16/node_modules/@octokit/request/dist-bundle/index.js
-var VERSION2 = "10.0.16";
+// ../../node_modules/.pnpm/@octokit+request@10.0.19/node_modules/@octokit/request/dist-bundle/index.js
+var VERSION2 = "10.0.19";
 var defaults_default = {
   headers: {
     "user-agent": `octokit-request.js/${VERSION2} ${getUserAgent()}`
@@ -4205,10 +4302,7 @@ async function fetchWrapper(requestOptions) {
   }
   const status = fetchResponse.status;
   const url = fetchResponse.url;
-  const responseHeaders = {};
-  for (const [key, value] of fetchResponse.headers) {
-    responseHeaders[key] = value;
-  }
+  const responseHeaders = Object.fromEntries(fetchResponse.headers);
   const octokitResponse = {
     url,
     status,
@@ -4278,7 +4372,7 @@ async function getResponseData(response) {
   }
 }
 function isJSONResponse(mimetype) {
-  return mimetype.type === "application/json" || mimetype.type === "application/scim+json";
+  return mimetype.type === "application/json" || mimetype.type === "application/graphql-response+json" || mimetype.type === "application/scim+json";
 }
 function toErrorMessage(data) {
   if (typeof data === "string") {
@@ -4290,9 +4384,9 @@ function toErrorMessage(data) {
   if (typeof data === "object" && data !== null && "message" in data) {
     const objectData = data;
     const suffix = "documentation_url" in objectData ? ` - ${objectData.documentation_url}` : "";
-    return Array.isArray(objectData.errors) ? `${objectData.message}: ${objectData.errors.map((v) => JSON.stringify(v)).join(", ")}${suffix}` : `${objectData.message}${suffix}`;
+    return Array.isArray(objectData.errors) ? `${objectData.message}: ${objectData.errors.map((v) => JSONStringify(v)).join(", ")}${suffix}` : `${objectData.message}${suffix}`;
   }
-  return `Unknown error: ${JSON.stringify(data)}`;
+  return `Unknown error: ${JSONStringify(data)}`;
 }
 function withDefaults2(oldEndpoint, newDefaults) {
   const endpoint2 = oldEndpoint.defaults(newDefaults);
@@ -4319,7 +4413,7 @@ function withDefaults2(oldEndpoint, newDefaults) {
 }
 var request = withDefaults2(endpoint, defaults_default);
 
-// ../../node_modules/.pnpm/@octokit+graphql@9.0.5/node_modules/@octokit/graphql/dist-bundle/index.js
+// ../../node_modules/.pnpm/@octokit+graphql@9.0.6/node_modules/@octokit/graphql/dist-bundle/index.js
 var VERSION3 = "0.0.0-development";
 function _buildMessageForResponseErrors(data) {
   return `Request failed due to following response errors:
@@ -5379,7 +5473,7 @@ await runAction({ runtime: createActionRuntime() });
 /*! Bundled license information:
 
 js-yaml/dist/js-yaml.mjs:
-  (*! js-yaml 5.5.0 https://github.com/nodeca/js-yaml @license MIT *)
+  (*! js-yaml 5.6.1 https://github.com/nodeca/js-yaml @license MIT *)
 
 content-type/dist/index.js:
   (*!
